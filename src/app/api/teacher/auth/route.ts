@@ -4,6 +4,16 @@ import { signToken } from "@/lib/auth"
 import { ACCESS_CODES, TEACHER_ACCESS_MAP } from "@/lib/constants"
 import { v4 as uuid } from "uuid"
 
+/** 姓名匹配候选：去空格、「张」/「张老师」互相兼容 */
+function nameCandidates(raw: string): string[] {
+  const base = (raw || "").trim().replace(/\s+/g, "")
+  if (!base) return []
+  const withoutSuffix = base.replace(/老师$/, "")
+  const set = new Set<string>([base, withoutSuffix, `${withoutSuffix}老师`])
+  set.delete("")
+  return Array.from(set)
+}
+
 async function createTeacherSession(teacherId: string, teacherName: string) {
   await prisma.teacherAccess.update({
     where: { id: teacherId },
@@ -22,6 +32,17 @@ export async function POST(request: Request) {
     if (action === "register") {
       if (!teacherName?.trim()) {
         return NextResponse.json({ error: "请输入您的姓名" }, { status: 400 })
+      }
+
+      // 已注册过（数据库里有同名记录）→ 引导用姓名 + 访问码登录，避免重复建账号
+      const registered = await prisma.teacherAccess.findFirst({
+        where: { teacherName: { in: nameCandidates(teacherName) } },
+      })
+      if (registered) {
+        return NextResponse.json(
+          { error: "该姓名已注册，请直接用「姓名 + 访问码」登录；如忘记访问码请联系管理员" },
+          { status: 409 }
+        )
       }
 
       // Check if teacher name already has a code
@@ -55,30 +76,60 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...result, accessCode: newCode })
     }
 
-    // Login with access code
-    if (!accessCode) {
+    const code = (accessCode || "").trim().toUpperCase()
+    if (!code) {
       return NextResponse.json({ error: "请输入访问码" }, { status: 400 })
     }
 
-    // Find teacher by access code in database
+    // 姓名 + 访问码登录：姓名必须与账号库里的记录一致，且访问码匹配
+    const nameInput = (teacherName || "").trim()
+    if (nameInput) {
+      const byName = await prisma.teacherAccess.findMany({
+        where: { teacherName: { in: nameCandidates(nameInput) } },
+      })
+      if (byName.length === 0) {
+        return NextResponse.json(
+          { error: "没有找到该姓名的注册记录，请检查姓名是否正确（只输入访问码也可以登录）" },
+          { status: 401 }
+        )
+      }
+      const matched = byName.find((t) => t.accessCode.toUpperCase() === code)
+      if (!matched) {
+        return NextResponse.json(
+          { error: "姓名与访问码不匹配，请检查后重试" },
+          { status: 401 }
+        )
+      }
+      if (!matched.isActive) {
+        return NextResponse.json({ error: "该账号已停用，请联系管理员" }, { status: 403 })
+      }
+      const result = await createTeacherSession(matched.id, matched.teacherName)
+      return NextResponse.json(result)
+    }
+
+    // 只输入访问码登录（兼容原有方式）
     let teacherAccess = await prisma.teacherAccess.findUnique({
-      where: { accessCode },
+      where: { accessCode: code },
     })
 
     // If not in DB but in predefined list, create the record
-    if (!teacherAccess && ACCESS_CODES.includes(accessCode)) {
+    if (!teacherAccess && ACCESS_CODES.includes(code)) {
       const teacherEntry = Object.entries(TEACHER_ACCESS_MAP).find(
-        ([, code]) => code === accessCode
+        ([, c]) => c === code
       )
-      const name = teacherEntry?.[0] || `教师_${accessCode.slice(-4)}`
+      const name = teacherEntry?.[0] || `教师_${code.slice(-4)}`
 
       teacherAccess = await prisma.teacherAccess.create({
-        data: { accessCode, teacherName: name },
+        data: { accessCode: code, teacherName: name },
       })
     }
 
     if (!teacherAccess) {
       return NextResponse.json({ error: "访问码无效" }, { status: 401 })
+    }
+
+    if (!teacherAccess.isActive) {
+      return NextResponse.json({ error: "该账号已停用，请联系管理员" }, { status: 403 })
     }
 
     const result = await createTeacherSession(teacherAccess.id, teacherAccess.teacherName)

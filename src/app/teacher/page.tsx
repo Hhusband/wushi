@@ -52,7 +52,10 @@ export default function TeacherLogin() {
       const res = await fetch("/api/teacher/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessCode }),
+        body: JSON.stringify({
+          accessCode: accessCode.trim(),
+          teacherName: teacherName.trim() || undefined,
+        }),
       })
 
       const data = await res.json()
@@ -134,6 +137,25 @@ export default function TeacherLogin() {
             </TabsList>
 
             <TabsContent value="login" className="space-y-4 pt-4">
+              <div className="rounded-md border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-xs leading-relaxed text-indigo-800">
+                <span className="font-medium">现在也可以用姓名登录了：</span>
+                已注册的老师输入<span className="font-medium">姓名 + 访问码</span>即可进入吾师（姓名可填「张老师」或「张」）；
+                只输入访问码也可以登录。
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  姓名 <span className="font-normal text-muted-foreground">（可选，已注册的老师填写）</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder="例如：张老师"
+                  value={teacherName}
+                  onChange={(e) => setTeacherName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+                />
+              </div>
+
               <div className="space-y-2">
                 <label className="text-sm font-medium">教师访问码</label>
                 <Input
@@ -144,11 +166,12 @@ export default function TeacherLogin() {
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                 />
               </div>
+
               <Button className="w-full" onClick={handleLogin} disabled={loading}>
                 {loading ? "验证中..." : "进入工作台"}
               </Button>
               <p className="text-xs text-center text-muted-foreground">
-                如需访问码，请联系管理员
+                忘记访问码或姓名未登记，请联系管理员
               </p>
             </TabsContent>
 
@@ -171,6 +194,9 @@ export default function TeacherLogin() {
               <Button className="w-full" onClick={handleRegister} disabled={loading}>
                 {loading ? "注册中..." : "注册"}
               </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                已经注册过的老师无需重复注册，直接到「登录」用姓名 + 访问码进入即可
+              </p>
             </TabsContent>
           </Tabs>
 

@@ -6,15 +6,16 @@
 
 ## 最近一次会话交接摘要（2026-12-07）
 
-- **做了什么**：建立 AI 维护体系——完善 `AGENTS.md`（含 §6 上下文与接力）、新增 `PROJECT_STATUS.md`；并把「修改吾师」的完整流程做成技能 `wushi-maintain`（DSH 用户级入口 `~/.dsh/skills/wushi-maintain/SKILL.md` + 仓库内权威 Runbook `.agents/skills/wushi-maintain/SKILL.md`，共 11 节）。
-- **业务代码**：未改动；线上仍为 `v1.6.6`（镜像 2026-11-17 09:24，容器 healthy）。
-- **改动文件**：`AGENTS.md`、`PROJECT_STATUS.md`、`.agents/skills/wushi-maintain/SKILL.md`（仓库内，均**尚未提交**）；`~/.dsh/skills/wushi-maintain/SKILL.md`（本机 DSH 技能，不在仓库）。
-- **验证**：技能已被 DSH 加载（catalog 出现 `wushi-maintain`），`skill` 工具调用成功；纯文档变更，未跑 `npm run build`、未部署、未改线上。
-- **下一步**：① 提交文档改动（建议 commit：`docs: 建立 AI 维护体系与 wushi-maintain 维护技能`）；② 之后用「用 wushi-maintain 技能：<需求>」直接驱动维护。
-- **给下个会话**：先读本节 + Backlog；维护吾师时加载 `wushi-maintain` 技能并按其 Runbook 执行，收尾重写本节。
+- **做了什么**：按 `wushi-maintain` 技能流程开发 v1.6.7——教师登录支持「姓名 + 访问码」（姓名与账号库 `teacher_access` 匹配才放行，只输访问码仍可登录），并在登录页加提示条与姓名输入框。
+- **业务代码**：改 `src/app/api/teacher/auth/route.ts`、`src/app/teacher/page.tsx`；线上仍为 `v1.6.6`（本版**尚未部署**）。
+- **验证**：`npx tsc --noEmit`、`npm run build` 通过；接口 7 个场景全通过（姓名+码 200、码对姓名错 401、姓名不存在 401、仅码 200、姓名简写 200、重复注册 409、停用账号 403）；页面桌面/手机截图正常；UI 实测错误提示与成功跳转 `/teacher/lessons` 正常；测试账号已清理。
+- **文档**：迭代记录新增「39. 教师「姓名 + 访问码」登录」、`README.md` 版本表加 v1.6.7（标注待部署）、截图 `演示截图/18-…`/`19-…`。
+- **下一步**：等用户确认后部署 v1.6.7（`deploy.sh` + `check.sh` + 生产冒烟），部署后更新部署环境表「线上版本」并去掉「待发布版本」行。
+- **给下个会话**：先读本节 + Backlog；维护流程走 `wushi-maintain` 技能。
 
 ## 当前线上基线
 - **当前线上版本**：`v1.6.6`（对应 commit `c0d09c9`，2026-11-17 部署上线）
+- **待发布版本**：`v1.6.7`（教师「姓名 + 访问码」登录，本地验证通过，等确认后部署）
 - **Git 分支**：`main`（与 `origin/main` 同步）
 - **核心已上线能力**：
   - 教师端访问码登录、建课、启动课堂、实时看板（小组状态/发言数/深度/关键词云）、课堂简报、课堂报告与 Excel 导出
@@ -51,6 +52,11 @@
 ---
 
 ## 近期维护日志（倒序记录，保留最近 10 条即可）
+
+### 2026-12-07 | `v1.6.7`（本地验证通过，待部署）
+- **改动**：教师登录支持「姓名 + 访问码」——`src/app/api/teacher/auth/route.ts` 增加姓名匹配与访问码校验（姓名兼容「张」/「张老师」，停用账号 403，重复注册 409）；`src/app/teacher/page.tsx` 登录页加姓名输入框和「现在也可以用姓名登录了」提示条。
+- **验证**：tsc + build 通过；接口 7 场景通过；桌面/手机截图正常；UI 登录成功跳 `/teacher/lessons`。
+- **状态**：未部署，线上仍为 v1.6.6。
 
 ### 2026-12-07 | 文档与 AI 维护体系整理（未改业务代码，未重新部署）
 - **改动**：
