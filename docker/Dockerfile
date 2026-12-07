@@ -26,6 +26,8 @@ COPY --from=builder /app/src/generated ./src/generated
 
 # Custom server + source (needed for server.ts imports)
 COPY --from=builder /app/server.ts ./server.ts
+# server.ts 由 tsx 直接执行，需要 tsconfig.json 才能解析 @/ 路径别名
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/src ./src
 
 # Batch code generation tool
