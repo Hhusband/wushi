@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { normalizeClassName, normalizeGrade } from "@/lib/utils"
+import { endClassroomByTimeout, isClassroomExpired } from "@/lib/classroom-reaper"
 
 export const currentLessonRepo = {
   async findActive(grade: string, className: string) {
@@ -11,7 +12,14 @@ export const currentLessonRepo = {
       include: { lesson: true },
       orderBy: { startedAt: "desc" },
     })
-    return candidates.find((c) => normalizeClassName(c.className) === wantClass) || null
+    const matched = candidates.find((c) => normalizeClassName(c.className) === wantClass)
+    if (!matched) return null
+    // 超过最长时长的课堂视为已结束（并顺手结束，避免学生继续加入）
+    if (isClassroomExpired(matched.startedAt)) {
+      await endClassroomByTimeout(matched.id).catch(() => null)
+      return null
+    }
+    return matched
   },
 
   async findById(id: string) {
@@ -60,10 +68,15 @@ export const currentLessonRepo = {
   },
 
   async getTeacherActive(teacherId: string) {
-    return prisma.currentLesson.findFirst({
+    const active = await prisma.currentLesson.findFirst({
       where: { teacherId, status: "active" },
       include: { lesson: true },
       orderBy: { startedAt: "desc" },
     })
+    if (active && isClassroomExpired(active.startedAt)) {
+      await endClassroomByTimeout(active.id).catch(() => null)
+      return null
+    }
+    return active
   },
 }

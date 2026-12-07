@@ -96,6 +96,12 @@ export interface DashboardData {
   filterRoundId?: string | null
   allowSubmit?: boolean
   materials?: MaterialData[]
+  /** 课堂最长时长（分钟，超时自动结束） */
+  maxDurationMinutes?: number
+  /** 是否因超时被系统自动结束 */
+  autoEnded?: boolean
+  classroomStartedAt?: string
+  classroomEndedAt?: string | null
 }
 
 export interface DashboardSession {

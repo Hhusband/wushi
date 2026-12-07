@@ -2,6 +2,11 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { toRoundDTO, ensureFirstRound } from "@/lib/rounds"
 import { toMaterialDTO } from "@/lib/uploads"
+import {
+  MAX_CLASSROOM_DURATION_MINUTES,
+  endClassroomIfExpired,
+  isClassroomExpired,
+} from "@/lib/classroom-reaper"
 
 export async function GET(
   request: Request,
@@ -10,11 +15,27 @@ export async function GET(
   const { currentLessonId } = await params
   const roundIdParam = new URL(request.url).searchParams.get("roundId")
 
-  const currentLesson = await prisma.currentLesson.findUnique({
+  let currentLesson = await prisma.currentLesson.findUnique({
     where: { id: currentLessonId },
     include: { lesson: true },
   })
   if (!currentLesson) return NextResponse.json({ error: "课堂不存在" }, { status: 404 })
+
+  // 超过最长时长（默认 2 小时）的课堂：访问时立即结束，避免一直挂在进行中
+  if (currentLesson.status === "active" && isClassroomExpired(currentLesson.startedAt)) {
+    await endClassroomIfExpired(currentLessonId).catch(() => false)
+    currentLesson = await prisma.currentLesson.findUnique({
+      where: { id: currentLessonId },
+      include: { lesson: true },
+    })
+    if (!currentLesson) return NextResponse.json({ error: "课堂不存在" }, { status: 404 })
+  }
+
+  const autoEnded =
+    currentLesson.status === "ended" &&
+    !!currentLesson.endedAt &&
+    currentLesson.endedAt.getTime() - currentLesson.startedAt.getTime() >=
+      MAX_CLASSROOM_DURATION_MINUTES * 60 * 1000 - 60_000
 
   // 本次升级前启动的课堂（或历史遗留的 active 课堂）还没有轮次记录：
   // 懒补建第 1 轮，保证教师端轮次时间线与学生端一致。
@@ -124,6 +145,11 @@ export async function GET(
     filterRoundId,
     allowSubmit: canSubmit,
     materials: materials.map(toMaterialDTO),
+    // 课堂时长上限（自动结束）信息
+    maxDurationMinutes: MAX_CLASSROOM_DURATION_MINUTES,
+    autoEnded,
+    classroomStartedAt: currentLesson.startedAt.toISOString(),
+    classroomEndedAt: currentLesson.endedAt?.toISOString() || null,
   })
 }
 

@@ -2,6 +2,7 @@ import { createServer } from "http"
 import { parse } from "url"
 import next from "next"
 import { initSocketServer } from "./src/lib/socket-server"
+import { startClassroomReaper } from "./src/lib/classroom-reaper"
 
 const dev = process.env.NODE_ENV !== "production"
 const hostname = "0.0.0.0"
@@ -17,6 +18,7 @@ app.prepare().then(() => {
   })
 
   initSocketServer(server)
+  startClassroomReaper()
 
   server.listen(port, hostname, () => {
     console.log(`> Ready on http://${hostname}:${port}`)

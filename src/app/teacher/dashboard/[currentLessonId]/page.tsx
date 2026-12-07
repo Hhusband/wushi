@@ -225,18 +225,37 @@ export default function DashboardPage() {
             <Button variant="outline" size="sm" onClick={fetchDashboard}>
               刷新数据
             </Button>
-            <Button variant="destructive" size="sm" onClick={handleEndClassroom}>
-              结束课堂
-            </Button>
+            {isActive ? (
+              <Button variant="destructive" size="sm" onClick={handleEndClassroom}>
+                结束课堂
+              </Button>
+            ) : (
+              <Badge variant="secondary">课堂已结束</Badge>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
+        {!isActive && (
+          <Card className="mb-6 border-amber-200 bg-amber-50">
+            <CardContent className="py-3 text-sm text-amber-900">
+              {data.autoEnded
+                ? `本次课堂已自动结束：已超过 ${data.maxDurationMinutes || 120} 分钟上限，本节上传的资料已清除；讨论记录与报告仍可查看。`
+                : "本次课堂已结束，讨论记录与报告仍可查看。"}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Rounds timeline */}
         <Card className="mb-6">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
-            <CardTitle className="text-base">讨论轮次</CardTitle>
+            <CardTitle className="text-base">
+              讨论轮次
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                课堂最长 {data.maxDurationMinutes || 120} 分钟，到时自动结束
+              </span>
+            </CardTitle>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -286,7 +305,7 @@ export default function DashboardPage() {
                   </span>
                 </button>
               ))}
-              {activeRound && (
+              {activeRound && isActive && (
                 <button
                   type="button"
                   onClick={handleEndRound}
