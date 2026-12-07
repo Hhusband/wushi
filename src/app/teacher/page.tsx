@@ -41,7 +41,7 @@ export default function TeacherLogin() {
 
   async function handleLogin() {
     if (!accessCode.trim()) {
-      setError("请输入访问码")
+      setError("请输入访问码或姓名")
       return
     }
 
@@ -52,10 +52,7 @@ export default function TeacherLogin() {
       const res = await fetch("/api/teacher/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accessCode: accessCode.trim(),
-          teacherName: teacherName.trim() || undefined,
-        }),
+        body: JSON.stringify({ accessCode: accessCode.trim() }),
       })
 
       const data = await res.json()
@@ -138,29 +135,16 @@ export default function TeacherLogin() {
 
             <TabsContent value="login" className="space-y-4 pt-4">
               <div className="rounded-md border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-xs leading-relaxed text-indigo-800">
-                <span className="font-medium">现在也可以用姓名登录了：</span>
-                已注册的老师输入<span className="font-medium">姓名 + 访问码</span>即可进入吾师（姓名可填「张老师」或「张」）；
-                只输入访问码也可以登录。
+                <span className="font-medium">输入访问码或姓名都可以登录：</span>
+                已注册的老师直接填自己的姓名（如「张老师」或「张」）即可进入吾师，
+                其他老师填管理员发给您的访问码。
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  姓名 <span className="font-normal text-muted-foreground">（可选，已注册的老师填写）</span>
-                </label>
+                <label className="text-sm font-medium">访问码 或 姓名</label>
                 <Input
                   type="text"
-                  placeholder="例如：张老师"
-                  value={teacherName}
-                  onChange={(e) => setTeacherName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">教师访问码</label>
-                <Input
-                  type="text"
-                  placeholder="请输入您的访问码"
+                  placeholder="例如：TEACHER2024 或 张老师"
                   value={accessCode}
                   onChange={(e) => setAccessCode(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
@@ -187,7 +171,7 @@ export default function TeacherLogin() {
                 />
                 {registeredCode && (
                   <p className="text-sm text-green-600">
-                    注册成功！访问码已自动填入登录栏，请切换至"登录"标签页使用
+                    注册成功！访问码已自动填入登录栏，切换至「登录」点「进入工作台」即可（以后直接输入姓名也能登录）
                   </p>
                 )}
               </div>
@@ -195,7 +179,7 @@ export default function TeacherLogin() {
                 {loading ? "注册中..." : "注册"}
               </Button>
               <p className="text-xs text-center text-muted-foreground">
-                已经注册过的老师无需重复注册，直接到「登录」用姓名 + 访问码进入即可
+                已经注册过的老师无需重复注册，直接到「登录」输入姓名即可进入
               </p>
             </TabsContent>
           </Tabs>
