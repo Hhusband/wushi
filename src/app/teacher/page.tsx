@@ -137,7 +137,7 @@ export default function TeacherLogin() {
               <div className="rounded-md border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-xs leading-relaxed text-indigo-800">
                 <span className="font-medium">输入访问码或姓名都可以登录：</span>
                 已注册的老师直接填自己的姓名（如「张老师」或「张」）即可进入吾师，
-                其他老师填管理员发给您的访问码。
+                未注册的老师请您点击注册，注册成功之后即可用姓名或者访问码登录。
               </div>
 
               <div className="space-y-2">
